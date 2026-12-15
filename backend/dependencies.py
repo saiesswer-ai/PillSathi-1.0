@@ -8,6 +8,7 @@ from fastapi import Request
 
 from backend.config import Settings
 from backend.database.repository import PrescriptionRepository, create_repository
+from backend.services.email import EmailService
 from backend.services.plan_builder import PatientPlanBuilder
 from backend.services.translation import TranslationService
 from backend.services.vision import VisionService
@@ -22,6 +23,7 @@ class AppContainer:
     translation_service: TranslationService
     voice_service: VoiceService
     plan_builder: PatientPlanBuilder
+    email_service: EmailService
 
 
 def build_container(settings: Settings) -> AppContainer:
@@ -33,6 +35,7 @@ def build_container(settings: Settings) -> AppContainer:
         translation_service=TranslationService(settings),
         voice_service=VoiceService(settings),
         plan_builder=PatientPlanBuilder(),
+        email_service=EmailService(settings),
     )
 
 

@@ -949,3 +949,38 @@ export function buildSpokenSentence(
 ): string {
   return getLocalizedMedicationContent(med, language).spokenScript;
 }
+
+export interface SendDailyGuideEmailResponse {
+  sent: boolean;
+  emailId: string;
+  to: string;
+  subject: string;
+  medicineCount: number;
+  dailyGuideUrl: string;
+}
+
+/**
+ * 9. Send Daily Guide Morning Reminder Email — POST /api/prescriptions/{id}/send-daily-guide-email
+ */
+export async function sendDailyGuideEmail(
+  prescriptionId: string,
+  options?: {
+    toEmail?: string;
+    dailyGuideUrl?: string;
+    prescription?: PrescriptionRecord;
+  }
+): Promise<SendDailyGuideEmailResponse> {
+  try {
+    const response = await apiClient.post<SendDailyGuideEmailResponse>(
+      `/api/prescriptions/${encodeURIComponent(prescriptionId)}/send-daily-guide-email`,
+      {
+        ...(options?.toEmail ? { toEmail: options.toEmail } : {}),
+        ...(options?.dailyGuideUrl ? { dailyGuideUrl: options.dailyGuideUrl } : {}),
+        ...(options?.prescription ? { prescription: options.prescription } : {}),
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw parseApiError(error);
+  }
+}

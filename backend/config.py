@@ -206,6 +206,18 @@ class Settings(BaseModel):
         default_factory=lambda: int(os.getenv("TTS_MAX_RETRIES", "1").strip())
     )
 
+    # Email / Resend Reminder Settings (server-side only)
+    resend_api_key: str = Field(default_factory=lambda: os.getenv("RESEND_API_KEY", "").strip())
+    resend_from_email: str = Field(
+        default_factory=lambda: os.getenv("RESEND_FROM_EMAIL", "PillSathi <onboarding@resend.dev>").strip()
+    )
+    reminder_to_email: str = Field(
+        default_factory=lambda: os.getenv("REMINDER_TO_EMAIL", "").strip()
+    )
+    frontend_base_url: str = Field(
+        default_factory=lambda: os.getenv("FRONTEND_BASE_URL", "http://localhost:3000").strip().rstrip("/")
+    )
+
     @field_validator(
         "app_name",
         "app_env",
@@ -234,6 +246,10 @@ class Settings(BaseModel):
         "elevenlabs_voice_id",
         "elevenlabs_model_id",
         "elevenlabs_base_url",
+        "resend_api_key",
+        "resend_from_email",
+        "reminder_to_email",
+        "frontend_base_url",
         mode="before",
     )
     @classmethod
@@ -242,7 +258,7 @@ class Settings(BaseModel):
             return value.strip()
         return value
 
-    @field_validator("supabase_url", "sarvam_base_url", "elevenlabs_base_url", mode="after")
+    @field_validator("supabase_url", "sarvam_base_url", "elevenlabs_base_url", "frontend_base_url", mode="after")
     @classmethod
     def _strip_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
@@ -279,6 +295,8 @@ class Settings(BaseModel):
             "elevenlabsEnabled": self.elevenlabs_enabled,
             "elevenlabsApiKeyPresent": bool(self.elevenlabs_api_key),
             "elevenlabsVoiceIdPresent": bool(self.elevenlabs_voice_id),
+            "resendApiKeyPresent": bool(self.resend_api_key),
+            "reminderToEmailConfigured": bool(self.reminder_to_email),
         }
 
 

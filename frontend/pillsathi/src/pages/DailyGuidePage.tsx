@@ -8,6 +8,7 @@ import {
   Languages,
   Loader2,
   Lock,
+  Mail,
   Moon,
   RefreshCw,
   RotateCcw,
@@ -40,6 +41,7 @@ import {
   fetchPatientMedicationPlan,
   fetchPrescription,
   generateAudio,
+  sendDailyGuideEmail,
   translatePrescription,
 } from '@/src/services/api';
 import { parseApiError } from '@/src/lib/validation';
@@ -55,6 +57,8 @@ import {
 type MedIntakeStatus = 'pending' | 'taken' | 'missed';
 
 const STORAGE_KEY_PREFIX = 'pillsathi_daily_guide_';
+const EMAIL_SENT_KEY_PREFIX = 'pillsathi_daily_email_sent_';
+const inFlightDailyEmails = new Set<string>();
 
 function loadDailyStatus(prescriptionId: string): Record<string, MedIntakeStatus> {
   if (typeof window === 'undefined' || !prescriptionId) return {};
@@ -146,6 +150,11 @@ export function DailyGuidePage() {
     null
   );
   const [reloadTick, setReloadTick] = useState(0);
+  const [emailStatus, setEmailStatus] = useState<
+    'idle' | 'sending' | 'sent' | 'error'
+  >('idle');
+  const [emailRecipient, setEmailRecipient] = useState<string>('');
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isDemoMode) {
@@ -209,6 +218,62 @@ export function DailyGuidePage() {
       cancelled = true;
     };
   }, [isDemoMode, targetId, isLoadingOverview, reloadTick]);
+
+  const triggerDailyGuideEmail = async (
+    targetRecord: PrescriptionRecord,
+    force = false
+  ) => {
+    const rxId = targetRecord.id;
+    const sentStorageKey = `${EMAIL_SENT_KEY_PREFIX}${rxId}`;
+    if (!force && typeof window !== 'undefined') {
+      try {
+        const cachedRecipient = window.sessionStorage.getItem(sentStorageKey);
+        if (cachedRecipient) {
+          setEmailRecipient(cachedRecipient);
+          setEmailStatus('sent');
+          setEmailError(null);
+          return;
+        }
+      } catch {
+        // Ignore sessionStorage errors
+      }
+    }
+
+    if (inFlightDailyEmails.has(rxId)) return;
+    inFlightDailyEmails.add(rxId);
+    setEmailStatus('sending');
+    setEmailError(null);
+
+    try {
+      const dailyGuideUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/daily-guide/${rxId}`
+          : undefined;
+      const res = await sendDailyGuideEmail(rxId, {
+        dailyGuideUrl,
+        prescription: targetRecord,
+      });
+      setEmailRecipient(res.to);
+      setEmailStatus('sent');
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(sentStorageKey, res.to);
+        } catch {
+          // Ignore sessionStorage errors
+        }
+      }
+    } catch (err) {
+      setEmailStatus('error');
+      setEmailError(parseApiError(err).message);
+    } finally {
+      inFlightDailyEmails.delete(rxId);
+    }
+  };
+
+  useEffect(() => {
+    if (!record || !isPrescriptionApproved(record)) return;
+    void triggerDailyGuideEmail(record, false);
+  }, [record?.id, record?.verified, record?.status]);
 
   if (isLoadingPlan || (!isDemoMode && !id && isLoadingOverview)) {
     return (
@@ -480,6 +545,55 @@ export function DailyGuidePage() {
             </Select>
           </div>
         </div>
+
+        {emailStatus !== 'idle' && (
+          <div
+            className={cn(
+              'mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm',
+              emailStatus === 'sent' &&
+                'border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D]',
+              emailStatus === 'sending' &&
+                'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]',
+              emailStatus === 'error' &&
+                'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+            )}
+          >
+            <div className="flex items-center gap-2 font-medium">
+              {emailStatus === 'sending' ? (
+                <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              {emailStatus === 'sending' && (
+                <span>Sending morning medicine reminder email...</span>
+              )}
+              {emailStatus === 'sent' && (
+                <span>
+                  Morning medicine reminder sent to{' '}
+                  <strong>{emailRecipient || 'your email'}</strong>
+                </span>
+              )}
+              {emailStatus === 'error' && (
+                <span>
+                  Could not send reminder email: {emailError || 'Unknown error'}
+                </span>
+              )}
+            </div>
+
+            {(emailStatus === 'sent' || emailStatus === 'error') && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => triggerDailyGuideEmail(record, true)}
+                className="bg-white"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                {emailStatus === 'error' ? 'Retry Email' : 'Resend Email'}
+              </Button>
+            )}
+          </div>
+        )}
 
         {translateError && (
           <div

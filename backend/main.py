@@ -24,6 +24,7 @@ from backend.exceptions import PillSathiError
 from backend.routes import (
     audio_router,
     caregiver_router,
+    email_router,
     prescriptions_router,
     translation_router,
     upload_router,
@@ -218,6 +219,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(verification_router)
     application.include_router(translation_router)
     application.include_router(audio_router)
+    application.include_router(email_router)
 
     return application
 
