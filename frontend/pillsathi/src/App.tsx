@@ -10,6 +10,7 @@ import { LandingPage } from '@/src/pages/LandingPage';
 import { UploadPage } from '@/src/pages/UploadPage';
 import { VerificationPage } from '@/src/pages/VerificationPage';
 import { PatientPlanPage } from '@/src/pages/PatientPlanPage';
+import { DailyGuidePage } from '@/src/pages/DailyGuidePage';
 import { CaregiverDashboardPage } from '@/src/pages/CaregiverDashboardPage';
 import { DemoModePage } from '@/src/pages/DemoModePage';
 
@@ -27,6 +28,8 @@ export default function App() {
               <Route path="/verify/:id" element={<VerificationPage />} />
               <Route path="/plan" element={<PatientPlanPage />} />
               <Route path="/plan/:id" element={<PatientPlanPage />} />
+              <Route path="/daily-guide" element={<DailyGuidePage />} />
+              <Route path="/daily-guide/:id" element={<DailyGuidePage />} />
               <Route path="/caregiver" element={<CaregiverDashboardPage />} />
               <Route path="/demo" element={<DemoModePage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

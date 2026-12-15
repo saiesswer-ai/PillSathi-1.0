@@ -8,6 +8,7 @@ const NAV_LINKS = [
   { to: '/upload', label: 'Upload' },
   { to: '/verify', label: 'Verification' },
   { to: '/plan', label: 'Patient Plan' },
+  { to: '/daily-guide', label: 'Daily Guide' },
   { to: '/caregiver', label: 'Caregivers' },
   { to: '/demo', label: 'Demo Mode' },
 ];
@@ -51,10 +52,10 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Zone 2: 5 concise single-line nav links */}
+        {/* Zone 2: 6 concise single-line nav links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6"
+          className="hidden md:flex items-center gap-5 lg:gap-6"
         >
           {NAV_LINKS.map((link) => {
             const isActive =
